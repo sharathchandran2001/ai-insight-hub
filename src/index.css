@@ -214,3 +214,81 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   outline: 2px solid var(--violet);
   outline-offset: 2px;
 }
+
+/* ======================================================================
+   Quantum Lab — chart tokens
+   ----------------------------------------------------------------------
+   The UI accent tokens above are tuned for text and glass edges. As chart
+   FILLS they fail on lightness and chroma against the dark canvas, so the
+   lab uses slightly deeper variants of the same hues. Both sets are
+   validated for colour-vision deficiency separation and surface contrast.
+
+   Categorical order is fixed — slot 1, then 2, then 3 — never cycled.
+   Status colours are reserved and never reused as a series.
+   ====================================================================== */
+:root,
+[data-theme="dark"] {
+  --chart-1: #8b7cf6;   /* violet  — primary series */
+  --chart-2: #13a894;   /* teal    — second series  */
+  --chart-3: #c38a3e;   /* amber   — third series   */
+  --chart-good: #13a894;
+  --chart-warn: #c38a3e;
+  --chart-bad: #f87171;
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-axis: rgba(245, 246, 248, 0.45);
+  --chart-inert: rgba(255, 255, 255, 0.16);
+  --chart-surface: #0b0d12;
+}
+
+[data-theme="light"] {
+  --chart-1: #6d5bd0;
+  --chart-2: #0f9488;
+  --chart-3: #b9682f;
+  --chart-good: #0f9488;
+  --chart-warn: #b9682f;
+  --chart-bad: #dc2626;
+  --chart-grid: rgba(20, 22, 28, 0.08);
+  --chart-axis: rgba(20, 22, 28, 0.5);
+  --chart-inert: rgba(20, 22, 28, 0.16);
+  --chart-surface: #f4f5f9;
+}
+
+/* Indeterminate refresh bar pinned to a panel's top edge */
+@keyframes lab-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+
+.lab-fade {
+  animation: lab-fade-in 0.3s ease-out both;
+}
+@keyframes lab-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Range inputs, themed */
+.lab-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  outline: none;
+}
+.lab-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--violet);
+  cursor: pointer;
+  box-shadow: 0 0 0 4px var(--violet-soft);
+}
+.lab-range::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border: none; border-radius: 50%;
+  background: var(--violet);
+  cursor: pointer;
+}

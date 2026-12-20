@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, FormEvent, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
@@ -19,18 +19,34 @@ import {
   Github,
   Lock,
   Sun,
-  Moon
+  Moon,
+  Atom,
+  ShieldCheck
 } from 'lucide-react';
 import { AIInsight } from './types';
 // Import the new module view
-import InsightsDiary from './InsightsDiary';
+// Lazily loaded: the lab pulls in recharts, which hub visitors never need.
+const InsightsDiary = lazy(() => import('./InsightsDiary'));
+const QuantumLab = lazy(() => import('./quantum/QuantumLab'));
 import { useTheme } from './useTheme';
+import { useRoute } from './useRoute';
+
+function RouteFallback({ label }: { label: string }) {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center relative">
+      <div className="atmosphere" />
+      <Loader2 className="animate-spin opacity-50 mb-5" size={34} />
+      <p className="text-sm text-faint">{label}</p>
+    </div>
+  );
+}
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
 
   // Navigation & Security States
-  const [currentView, setCurrentView] = useState<'hub' | 'diary'>('hub');
+  const { route, navigate } = useRoute();
+  const [diaryUnlocked, setDiaryUnlocked] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState(false);
@@ -84,8 +100,8 @@ export default function App() {
       setPasswordError(false);
       setShowPasswordModal(false);
       setPasswordInput('');
-      setCurrentView('diary');
-      window.scrollTo({ top: 0 });
+      setDiaryUnlocked(true);
+      navigate('/diary');
     } else {
       setPasswordError(true);
     }
@@ -172,9 +188,24 @@ export default function App() {
 
   const topContributor = leaderboard[0];
 
-  // Route interception: If view is 'diary', render the specialized clean child view
-  if (currentView === 'diary') {
-    return <InsightsDiary onBack={() => setCurrentView('hub')} />;
+  // Routing. The lab gets a real URL so it can be linked to from anywhere.
+  if (route === '/quantum-lab') {
+    return (
+      <Suspense fallback={<RouteFallback label="Loading the Quantum Lab…" />}>
+        <QuantumLab onBack={() => navigate('/')} />
+      </Suspense>
+    );
+  }
+  // The diary stays gated: a direct link to /diary still has to pass the check.
+  if (route === '/diary') {
+    if (diaryUnlocked) {
+      return (
+        <Suspense fallback={<RouteFallback label="Loading the diary…" />}>
+          <InsightsDiary onBack={() => navigate('/')} />
+        </Suspense>
+      );
+    }
+    if (!showPasswordModal) setShowPasswordModal(true);
   }
 
   return (
@@ -219,6 +250,13 @@ export default function App() {
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             <button
+              onClick={() => navigate('/quantum-lab')}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-full glass-input hover:border-[var(--line-2)] text-xs font-medium transition-colors"
+            >
+              <Atom size={13} />
+              <span className="hidden sm:inline">Quantum Lab</span>
+            </button>
+            <button
               onClick={() => setShowPasswordModal(true)}
               className="flex items-center gap-2 px-4 py-2.5 rounded-full glass-input hover:border-[var(--line-2)] text-xs font-medium transition-colors"
             >
@@ -259,6 +297,14 @@ export default function App() {
               >
                 <span className="text-sm font-medium">Join the initiative</span>
                 <ArrowUpRight size={16} className="opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </button>
+              <button
+                onClick={() => navigate('/quantum-lab')}
+                className="px-6 py-3.5 rounded-2xl transition-transform hover:scale-[1.02] flex items-center gap-3 text-black"
+                style={{ background: 'linear-gradient(135deg, var(--violet), var(--teal))' }}
+              >
+                <Atom size={16} />
+                <span className="text-sm font-semibold">Open the Quantum Lab</span>
               </button>
             </div>
           </motion.div>

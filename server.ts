@@ -13,6 +13,26 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Proxy the quantum lab API to the local Python process in development.
+  // On Vercel this path is served by the Python function instead (vercel.json).
+  const QUANTUM_API = process.env.QUANTUM_API ?? "http://127.0.0.1:8000";
+  app.use("/api/quantum", async (req, res) => {
+    const target = `${QUANTUM_API}/api/quantum${req.url}`;
+    try {
+      const upstream = await fetch(target, {
+        method: req.method,
+        headers: { "Content-Type": "application/json" },
+        body: ["GET", "HEAD"].includes(req.method) ? undefined : JSON.stringify(req.body),
+      });
+      res.status(upstream.status);
+      res.type("application/json").send(await upstream.text());
+    } catch {
+      res.status(503).json({
+        error: "Quantum API not running. Start it with: npm run dev:api",
+      });
+    }
+  });
+
   const DIARY_PATH = path.join(process.cwd(), "public", "aiinsightdiary.json");
 
   // API Routes
